@@ -1,5 +1,5 @@
 /*
-* Version 3.0
+* Version 3.2
 */
 
 :root {
@@ -44,6 +44,9 @@ div.nag_content .welcome_header {
 }
 div.nag_content ul li {
 	margin-bottom: 5px;
+}
+div.nag_content i.overlayRocket {
+	vertical-align: middle;
 }
 div.welcome_header {
 	margin-top: 30px;

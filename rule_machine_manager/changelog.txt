@@ -1,3 +1,8 @@
+Version 3.2 (2025-02-04)
+* Fixed removeAll error for sure this time.
+* Fixed ConcurrentModificationException error.
+* Added additional help sections to welcome overlay.
+
 Version 3.1 (2025-02-03)
 * Fixed java error removeAll() line 515.
 

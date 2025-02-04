@@ -1,5 +1,5 @@
 /*
-* Version 3.0
+* Version 3.2
 */
 
 jQuery( document ).ready( function( $ ) {
@@ -585,7 +585,6 @@ jQuery( document ).ready( function( $ ) {
 			stop: function( event, ui, items ) {
 				
 				// Set background color of dropped rules to match container
-				//var containerColor = $( items[0] ).parents( 'div.rule_container' ).css( 'background-color' );
 				var fontColor = $( items[0] ).parent().siblings( 'h4' ).find( 'span.group_name' ).css( 'color' );
 				var fontOpacity = $( items[0] ).parent().siblings( 'h4' ).find( 'span.group_name' ).css( 'opacity' );
 				
@@ -1069,14 +1068,14 @@ jQuery( document ).ready( function( $ ) {
 			this_array.container_opacity = $( this ).children( 'input.container_opacity' ).val();
 			this_array.visible = $( this ).children( 'ul' ).is( ':visible' );
 
+			// Count rules in this container and update on page
+			var count = $( this ).find( 'ul.rulelist' ).children().not( '.machineHidden' ).length;
+			var items = count == 1 ? 'item' : 'items';
+			$( this ).children( 'h4' ).find( 'span.group_rule_count' ).html( '<em>(' + count + ' ' + items + ')</em>' );
+
 			// Populate all rules
 			this_array.rules = [];
 			$( this ).children( 'ul' ).children( 'li' ).each( function(i, v) { this_array.rules.push( v.id ); });
-
-			// Count rules in this container and display on page
-			var count = $( this ).find( 'ul.rulelist' ).children( ':visible' ).length;
-			var items = count == 1 ? 'item' : 'items';
-			$( this ).children( 'h4' ).find( 'span.group_rule_count' ).html( '<em>(' + count + ' ' + items + ')</em>' );
 
 			// Push this container to base array
 			rb_array.containers.push( this_array );
@@ -1209,12 +1208,12 @@ jQuery( document ).ready( function( $ ) {
 						ruleNames.push( $( this ).val() ); 
 						
 						// Show page elements
-						$( 'li.' + $( this ).val() ).show();
+						$( 'li.' + $( this ).val() ).removeClass( 'machineHidden' ).show();
 					}
 					else {
 						
 						// Hide page elements
-						$( 'li.' + $( this ).val() ).hide();
+						$( 'li.' + $( this ).val() ).addClass( 'machineHidden' ).hide();
 					}
 				});
 				
@@ -1315,15 +1314,21 @@ jQuery( document ).ready( function( $ ) {
 			html += '<p>RMM does not in any way interfere with the rules created, saved, and administered by the Rule Machine app. It only provides a visual interface to help organize and more quickly identify a rule.</p>';
 			html += '<p>Click any of the following icons to learn more about Rule Machine Managers features.</p>';
 			html += '<div class="welcome_header">App Features</div>';
-			html += '<div class="row threeColumnRow">';
+			html += '<div class="row fourColumnRow">';
+				html += '<div class="fourColumn"><i class="material-icons-outlined features machines">apps</i><br /><strong>Rule Machines</strong></div>';
 				html += '<div class="fourColumn"><i class="material-icons-outlined features containers">view_agenda</i><br /><strong>Containers</strong></div>';
 				html += '<div class="fourColumn"><i class="material-icons features rules">dehaze</i><br /><strong>Rules</strong></div>';
 				html += '<div class="fourColumn"><i class="material-icons-outlined features styling">palette</i><br /><strong>Styling</strong></div>';
+			html += '</div>';
+			html += '<div class="row fourColumnRow">';
+				html += '<div class="fourColumn"><i class="material-icons-outlined features options">manage_accounts</i><br /><strong>Options</strong></div>';
+				html += '<div class="fourColumn"><i class="material-icons-outlined features quickSave">rocket</i><br /><strong>Quick Save</strong></div>';
+				html += '<div class="fourColumn"><i class="material-icons-outlined features filters">tune</i><br /><strong>Filters</strong></div>';
 				html += '<div class="fourColumn"><i class="material-icons-outlined features more">auto_awesome</i><br /><strong>More Features</strong></div>';
 			html += '</div>';
 			html += '<p class="welcome_note">'
 				html += '<strong>Note:</strong> This modal can be re-opened anytime by clicking the "Help" icon on the top right area of the page.<br />';
-				html += '<strong>Note:</strong> Vist the <a href="https://community.hubitat.com/t/initial-release-rule-machine-manager-new-rule-machine-interface/124689" target="_blank" />Hubitat Community Thread</a> for more help.'
+				html += '<strong>Note:</strong> Vist the <a href="https://community.hubitat.com/t/initial-release-rule-machine-manager-new-rule-machine-interface/124689" target="_blank" />Hubitat Community Thread</a> for more information and to request assistance.'
 			html += '</p>';
 		html += '</div>';
 		
@@ -1350,6 +1355,83 @@ jQuery( document ).ready( function( $ ) {
 			}
 		});
 	}
+	
+	// Options page
+	$( document ).on( 'click', 'div#nag_content i.features.options', function() {
+		
+		var html = '';
+		html += '<div class="nag_content">';
+			html += '<p>Rule Machine Manager provides many options to enhance the user experience.</p>';
+			html += '<h3>Main Page Options</h3>';
+			html += '<p>';
+				html += 'Global Options - Enable/Disable which rule machine types are dislayed in the containers.<br />';
+				html += 'Export Options - Creates a text file of the application user settings.<br />';
+				html += 'Import Options - Allows importing a previously exported text file.<br />';
+				html += 'Reset Options - Restores the application back to original default settings.';
+			html += '</p>';
+			html += '<h3>Container Options</h3>';
+			html += '<p>';
+				html += 'Edit Title - Edit the title of the container.<br />';
+				html += 'Title Bold - Toggles the boldness of the title of the container.<br />';
+				html += 'Container Color - Sets the background color of the container.<br />';
+				html += 'Font Color - Sets the font color of the container.';
+			html += '</p>';
+		html += '</div>';
+		
+		welcomeNagHelper( html, 'Options' );
+	});
+	
+	// Filters page
+	$( document ).on( 'click', 'div#nag_content i.features.filters', function() {
+		
+		var html = '';
+		html += '<div class="nag_content">';
+			html += '<p>There are two types of filters which can be used with Rule Machine Manager; filtering rules by typing keywords; or by enabling/disabling a rule machine type.</p>';
+			html += '<h3>Keyword Filters</h3>';
+			html += '<p>Global Filter - At the top of the page is the global filter. Typing keywords here will filter all containers at the same time.</p>';
+			html += '<p>Container Filter - Each container has its own filter. Typing keywords here will filter just the associated container.</p>';
+			html += '<h3>Rule Machine Type Filter</h3>';
+			html += '<p>Rule Machine Manager uses rules from many different apps (Rule Machine, Room Lighting, etc). Each of these machine types are stored as options; and can be enabled/disabled from the "App Options" -> "Global Options" section.</p>';
+			html += '<p>Disabling a machine type will hide all rules associated with that machine type; while enabling one will perform the reverse.</p>';
+		html += '</div>';
+		
+		welcomeNagHelper( html, 'Filters' );
+	});
+	
+	// Quick save page
+	$( document ).on( 'click', 'div#nag_content i.features.quickSave', function() {
+		
+		var html = '';
+		html += '<div class="nag_content">';
+			html += '<p>A new quick save feature allows saving the application options without leaving/reloading the page.</p>';
+			html += '<p>This feature requires that oAuth be enabled on this application. oAuth is a security feature which uses a unique token to allow endpoint requests. This endpoint request is then used to send the plugin settings back to itself; allowing saving without reloading the page.</p>';
+			html += '<p>Close this window and click the rocketship icon (<i class="material-icons-outlined overlayRocket">rocket</i>) on the page to get started.</p>';
+			html += '<p>Learn more about <a target="_blank" href="https://docs2.hubitat.com/en/how-to/install-custom-apps">Enabling oAuth on Hubitat Applications.</a></p>';
+		html += '</div>';
+		
+		welcomeNagHelper( html, 'Quick Save' );
+	});
+	
+	// Machine types page
+	$( document ).on( 'click', 'div#nag_content i.features.machines', function() {
+		
+		var html = '';
+		html += '<div class="nag_content">';
+			html += '<p>This app uses rules from many different rule managers. To enable/disable a particular rule type displaying on the page; visit "App Options" -> "Global Options".</p>';
+			html += '<p>Currently Supported Rule Types:<ul>';
+				var ruleTypes = $( 'input#checkMachines' ).val();
+				ruleTypes = JSON.parse( ruleTypes );
+				$( ruleTypes ).each( function( i, v ) {
+					
+					html += '<li>' + camelCaseToPretty(v) + '</li>';
+				});
+			html += '</ul></p>';
+		html += '</div>';
+		
+		welcomeNagHelper( html, 'Rule Machines' );
+	});
+	
+	// Containers page
 	$( document ).on( 'click', 'div#nag_content i.features.containers', function() {
 		
 		var html = '';
@@ -1361,24 +1443,10 @@ jQuery( document ).ready( function( $ ) {
 			html += '<p>Containers can be deleted; with the exception of the "Original Rules" container. Deleting a container with rules inside will delete the container, and move the rules back into the "Original Rules" container.</p>';
 		html += '</div>';
 		
-		Swal.fire({
-			width: '50em',
-			titleText: "Containers",
-			html: html,
-			allowOutsideClick: false,
-			allowEscapeKey: false,
-			customClass: { popup: "headerSuccess", htmlContainer: "alignLeft" },
-			confirmButtonColor: "#81bc00",
-			confirmButtonText: "Back",
-			showCancelButton: true,
-			cancelButtonColor: "#d33",
-			cancelButtonText: "Dismiss",
-			animation: false
-		}).then((result) => {
-			if (result.isConfirmed) { welcomeNag( false ); }
-			if (result.isDismissed) { $( 'input#welcome_nag' ).val( 'false' ); rebuildArray(); }
-		});
+		welcomeNagHelper( html, 'Containers' );
 	});
+	
+	// Rules page
 	$( document ).on( 'click', 'div#nag_content i.features.rules', function() {
 		
 		var html = '';
@@ -1392,24 +1460,10 @@ jQuery( document ).ready( function( $ ) {
 			html += '<p>Clicking the "View Rule" icon will open the rule in the Rule Manager app (edit mode) in a new browser window.</p>';
 		html += '</div>';
 		
-		Swal.fire({
-			width: '50em',
-			titleText: "Rules",
-			html: html,
-			allowOutsideClick: false,
-			allowEscapeKey: false,
-			customClass: { popup: "headerSuccess", htmlContainer: "alignLeft" },
-			confirmButtonColor: "#81bc00",
-			confirmButtonText: "Back",
-			showCancelButton: true,
-			cancelButtonColor: "#d33",
-			cancelButtonText: "Dismiss",
-			animation: false
-		}).then((result) => {
-			if (result.isConfirmed) { welcomeNag( false ); }
-			if (result.isDismissed) { $( 'input#welcome_nag' ).val( 'false' ); rebuildArray(); }
-		});
+		welcomeNagHelper( html, 'Rules' );
 	});
+	
+	// Styling page
 	$( document ).on( 'click', 'div#nag_content i.features.styling', function() {
 		
 		var html = '';
@@ -1419,24 +1473,10 @@ jQuery( document ).ready( function( $ ) {
 			html += '<p>All styling modifications are saved in the app settings and will be re-applied each time the app is loaded.</p>';
 		html += '</div>';
 		
-		Swal.fire({
-			width: '50em',
-			titleText: "Styling",
-			html: html,
-			allowOutsideClick: false,
-			allowEscapeKey: false,
-			customClass: { popup: "headerSuccess", htmlContainer: "alignLeft" },
-			confirmButtonColor: "#81bc00",
-			confirmButtonText: "Back",
-			showCancelButton: true,
-			cancelButtonColor: "#d33",
-			cancelButtonText: "Dismiss",
-			animation: false
-		}).then((result) => {
-			if (result.isConfirmed) { welcomeNag( false ); }
-			if (result.isDismissed) { $( 'input#welcome_nag' ).val( 'false' ); rebuildArray(); }
-		});
+		welcomeNagHelper( html, 'Styling' );
 	});
+	
+	// More features page
 	$( document ).on( 'click', 'div#nag_content i.features.more', function() {
 		
 		var html = '';
@@ -1459,9 +1499,15 @@ jQuery( document ).ready( function( $ ) {
 			html += '</ul>';
 		html += '</div>';
 		
+		welcomeNagHelper( html, 'More Features' );
+	});
+	
+	// Helper function for welcome pages
+	function welcomeNagHelper( html, title ) {
+		
 		Swal.fire({
 			width: '50em',
-			titleText: "Features",
+			titleText: title,
 			html: html,
 			allowOutsideClick: false,
 			allowEscapeKey: false,
@@ -1476,7 +1522,7 @@ jQuery( document ).ready( function( $ ) {
 			if (result.isConfirmed) { welcomeNag( false ); }
 			if (result.isDismissed) { $( 'input#welcome_nag' ).val( 'false' ); rebuildArray(); }
 		});
-	});
+	}
 });
 
 

@@ -34,9 +34,9 @@ import groovy.json.JsonOutput
 import groovyx.net.http.HttpResponseException
 
 // Define versions
-def version() { "3.1" }
-def js_version() { "3.0" }
-def css_version() { "3.0" }
+def version() { "3.2" }
+def js_version() { "3.2" }
+def css_version() { "3.2" }
 
 // Define globals (note: do not use def (scope))
 ruleMap = [:]
@@ -52,7 +52,7 @@ preferences {
     
     // Begin page
     page(name: "mainPage", install: true, uninstall: true) {
-        section {
+        section { 
             
             /**************************************************
             // Begin page html
@@ -124,7 +124,7 @@ preferences {
             countsText = userRules && userRules.hide_counts == 'true' ? 'Show Counts' : 'Hide Counts'
             activeFilters = userRules && userRules.hide_filters == 'true' ? 'active' : ''
             filtersText = userRules && userRules.hide_filters == 'true' ? 'Show Filters' : 'Hide Filters'
-            hideGlobalFilter = check_filters != '' ? 'display:none;' : ''
+            hideGlobalFilter = userRules && userRules.hide_filters == 'true' ? 'display:none;' : ''
 
             // Begin header area
             html += "<div id='header_panel' class='mdl-grid'>"
@@ -286,11 +286,12 @@ preferences {
                                 def ruleType = getAtts?.ruleType
                                 def fontStyle = "color:${title_color};opacity:${title_opacity};"
                                 def machineType = "<span class='ruleType'>[${ruleMapNames[ruleType]}]</span>"
-                                def machineCheckArray = userRules.rule_machines.contains( ruleType )
+                                def machineCheckArray = userRules.rule_machines ? userRules.rule_machines.contains( ruleType ) : true
                                 def listItemStyle = machineCheckArray == false ? 'display:none;' : ''
+                                def machineHidden = machineCheckArray == false ? 'machineHidden' : ''
 
                                 // Create list item
-                                html += "<li id='${rule_id}' class='mdl-grid ui-state-default rule ${ruleType}' style='${listItemStyle}'>"
+                                html += "<li id='${rule_id}' class='mdl-grid ui-state-default rule ${ruleType} ${machineHidden}' style='${listItemStyle}'>"
                                 
                                 	// Column left
                                 	html += '<div class="mdl-cell mdl-cell--9-col  mdl-cell--5-col-tablet rule_title_left">'
@@ -475,10 +476,10 @@ def checkForNewMachines( userRules ) {
     
     // Get default and user values
     defaults = new JsonSlurper().parseText( defaultUserArrayText() ).check_machines
-    saved = userRules.check_machines ? userRules.check_machines : defaults
+    saved = userRules.check_machines ? userRules.check_machines : ["ruleMachine"]
     
     // Remove from defaults any values already saved
-    saved.each{ defaults.removeAll( it ) }
+    saved.each{ defaults -= it }
     
     // If there are remaining values
     if( defaults ) {
@@ -492,7 +493,7 @@ def checkForNewMachines( userRules ) {
         message = "<div id='rule_machines_found' class='page_notice'>"
         
         	message += "<i class='material-icons notification'>notifications</i>"
-        	message += "New rule machine types found <strong>(" + defaultsString + ")</strong>! Please visit App Options -> Global Options to enable."
+        	message += "New rule machine type found <strong>(" + defaultsString + ")</strong>! Please visit App Options -> Global Options to enable."
         message += "</div>"
         
         return message
@@ -509,10 +510,10 @@ def checkForDeletedMachines( userRules ) {
     
     // Get default and user values
     defaults = new JsonSlurper().parseText( defaultUserArrayText() ).check_machines
-    saved = userRules.check_machines ? userRules.check_machines : defaults
+    saved = userRules.check_machines ? userRules.check_machines : ["ruleMachine"]
     
     // Loop each defaults and remove if checked
-	defaults.each{ saved.removeAll( it ) }
+	defaults.each{ saved -= it }
     
     // If any machines remaining; they have been removed
     if( saved ) {
