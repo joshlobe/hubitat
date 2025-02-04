@@ -1,4 +1,5 @@
 Version 3.2 (2025-02-04)
+* Fixed rule counts going to zero when container is hidden.
 * Fixed removeAll error for sure this time.
 * Fixed ConcurrentModificationException error.
 * Added additional help sections to welcome overlay.
