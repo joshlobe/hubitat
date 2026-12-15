@@ -1,8 +1,42 @@
 /*
-* Version 3.2
+* Version 3.4
 */
 
 jQuery( document ).ready( function( $ ) {
+	
+	// Default colors follow the hub theme (light or dark); custom colors are kept. Mirrors the app's themeFontColor()
+	function theme_colors( contColor, contOpacity, fontColor ) {
+		var defaultBg = /^#(fff|ffffff)$/i.test( contColor || '' ) && parseFloat( contOpacity ) === 1;
+		var rgba = hexToRGB( contColor, contOpacity );
+		var bg = defaultBg ? 'var(--rmm-card, ' + rgba + ')' : rgba;
+		var fg = fontColor;
+		if( /^#(000|000000)$/i.test( fontColor || '' ) ) {
+			if( defaultBg ) {
+				fg = 'var(--rmm-text, #000)';
+			} else {
+				var a = Math.max( 0, Math.min( 1, parseFloat( contOpacity ) || 1 ) );
+				var c = [ 1, 3, 5 ].map( function( i ) { return parseInt( contColor.slice( i, i + 2 ), 16 ) * a + 30 * ( 1 - a ); } );
+				fg = ( 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] ) >= 128 ? '#000' : 'var(--rmm-text, #000)';
+			}
+		}
+		return { bg: bg, fg: fg };
+	}
+
+	// Set a color directly: jQuery UI's color hooks on .css() would replace a var() value with its fallback
+	function set_color( $els, prop, value ) {
+		$els.each( function() { this.style.setProperty( prop, value ); } );
+		return $els;
+	}
+
+	// An element's color as written in its style (a var() keeps following the theme), else as computed
+	function inline_color( $el ) {
+		return ( $el[0] && $el[0].style.color ) || $el.css( 'color' );
+	}
+
+	// Escape text for use inside html or a quoted attribute
+	function esc_html( str ) {
+		return $( '<div>' ).text( str ).html().replace( /"/g, '&quot;' ).replace( /'/g, '&#39;' );
+	}
 	
 	/*********************************************************
 	Initial Page Stuff
@@ -174,7 +208,7 @@ jQuery( document ).ready( function( $ ) {
 					html += '<input type="hidden" class="container_opacity" value="1" />';
 					html += '<h4 class="mdl-grid container_title_h4">';
 						html += '<div class="mdl-cell mdl-cell--9-col  mdl-cell--5-col-tablet container_title_left">';
-							html += '<span class="group_name">' + result.value + '</span>';
+							html += '<span class="group_name">' + esc_html( result.value ) + '</span>';
 							html += '<span class="group_name_edit"></em></span>';
 							html += '<span class="group_rule_count" style="' + check_counts + '"><em>(0 items)</em></span>';
 							html += '<span class="container_filter" style="' + check_filters + '"><input type="text" placeholder="Filter Container..."></span>';
@@ -220,7 +254,7 @@ jQuery( document ).ready( function( $ ) {
 		$(thisEditContainer).parent().hide();
 		
 		// Get container title, bold
-		var getTitle = $( this ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).html();
+		var getTitle = $( this ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).text();
 		var getTitleBold = $( this ).parents( 'h4' ).siblings( 'input.title_bold' ).val();
 		
 		// Get container color option
@@ -244,7 +278,7 @@ jQuery( document ).ready( function( $ ) {
 					editCont += "<td>Title</td>"
 					editCont += "<td colspan='2'>";
 						editCont += "<div id='overlayTitleError'><i class='material-icons'>info</i> Container Title is Required.</div>";
-						editCont += "<input type='text' id='overlayContainerTitle' value='" + getTitle + "' />";
+						editCont += "<input type='text' id='overlayContainerTitle' value='" + esc_html( getTitle ) + "' />";
 					editCont += "</td>"
 				editCont += "</tr>"
 			}
@@ -314,6 +348,7 @@ jQuery( document ).ready( function( $ ) {
 				var newFontColor = $( 'input#overlayFontColor' ).val();
 				var newFontOpacity = $( 'input#overlayFontOpacity' ).val();
 				var newFontWeight = newContainerBold == true ? 'bold' : 'normal';
+				var themed = theme_colors( newContainerColor, newContainerOpacity, newFontColor );
 				
 				// Populate main page hidden input fields for array rebuild
 				$( thisEditContainer ).parents( 'h4' ).siblings( 'input.container_color' ).val( newContainerColor );
@@ -323,16 +358,16 @@ jQuery( document ).ready( function( $ ) {
 				$( thisEditContainer ).parents( 'h4' ).siblings( 'input.title_opacity' ).val( newFontOpacity );
 
 				// Update page container background color
-				$( thisEditContainer ).parents( 'div.rule_container' ).css({ 'background-color': newContainerRgba });
+				set_color( $( thisEditContainer ).parents( 'div.rule_container' ), 'background-color', themed.bg );
 				
 				// Update page container name, count and icons
-				$( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).html( newContainerTitle ).css({ 'color': newFontColor, 'font-weight': newFontWeight, 'opacity': newFontOpacity });
-				$( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_rule_count' ).css({ 'color': newFontColor, 'font-weight': newFontWeight, 'opacity': newFontOpacity });
+				set_color( $( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).text( newContainerTitle ), 'color', themed.fg ).css({ 'font-weight': newFontWeight, 'opacity': newFontOpacity });
+				set_color( $( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_rule_count' ), 'color', themed.fg ).css({ 'font-weight': newFontWeight, 'opacity': newFontOpacity });
 				
 				// Update page container li elements
-				$( thisEditContainer ).parents( 'h4' ).siblings( 'ul.rulelist' ).children( 'li' ).find( 'span.rule_name' ).css({ 'color': newFontColor, 'opacity': newFontOpacity });
-				$( thisEditContainer ).parents( 'h4' ).siblings( 'ul.rulelist' ).children( 'li' ).find( 'i' ).css({ 'color': newFontColor, 'opacity': newFontOpacity });
-				$( thisEditContainer ).parent().parent().find( 'i' ).css({ 'color': newFontColor, 'opacity': newFontOpacity });
+				set_color( $( thisEditContainer ).parents( 'h4' ).siblings( 'ul.rulelist' ).children( 'li' ).find( 'span.rule_name' ), 'color', themed.fg ).css({ 'opacity': newFontOpacity });
+				set_color( $( thisEditContainer ).parents( 'h4' ).siblings( 'ul.rulelist' ).children( 'li' ).find( 'i' ), 'color', themed.fg ).css({ 'opacity': newFontOpacity });
+				set_color( $( thisEditContainer ).parent().parent().find( 'i' ), 'color', themed.fg ).css({ 'opacity': newFontOpacity });
 
 				// Rebuild array
 				rebuildArray();
@@ -431,12 +466,12 @@ jQuery( document ).ready( function( $ ) {
 					$( 'div#original-rules' ).find( 'ul.rulelist' ).append( copy_html );
 					
 					// Get original container colors
-					var deleteColor = $( 'div#original-rules' ).children( 'input.title_color' ).val();
+					var deleteColor = inline_color( $( 'div#original-rules' ).find( 'span.group_name' ) );
 					var deleteOpacity = $( 'div#original-rules' ).children( 'input.title_opacity' ).val();
 					
 					// Apply original container colors to elements
-					$( 'div#original-rules' ).find( 'ul.rulelist' ).children( 'li' ).find( 'span.rule_name' ).css({ 'color': deleteColor, 'opacity': deleteOpacity });
-					$( 'div#original-rules' ).find( 'ul.rulelist' ).children( 'li' ).find( 'i' ).css({ 'color': deleteColor, 'opacity': deleteOpacity });
+					set_color( $( 'div#original-rules' ).find( 'ul.rulelist' ).children( 'li' ).find( 'span.rule_name' ), 'color', deleteColor ).css({ 'opacity': deleteOpacity });
+					set_color( $( 'div#original-rules' ).find( 'ul.rulelist' ).children( 'li' ).find( 'i' ), 'color', deleteColor ).css({ 'opacity': deleteOpacity });
 				}
 
 				// Remove container
@@ -477,7 +512,7 @@ jQuery( document ).ready( function( $ ) {
 		$( this ).parents( 'h4' ).siblings( 'ul' ).toggle();
 		
 		// Get color and opacity from sister element icon (hover interferes with original color)
-		var thisColor = $( this ).parent().siblings( 'span.moreOpts' ).children( 'i' ).css( 'color' );
+		var thisColor = inline_color( $( this ).parent().siblings( 'span.moreOpts' ).children( 'i' ) );
 		var thisOpacity = $( this ).parent().siblings( 'span.moreOpts' ).children( 'i' ).css( 'opacity' );
 		
 		// Define additional styles
@@ -585,13 +620,13 @@ jQuery( document ).ready( function( $ ) {
 			stop: function( event, ui, items ) {
 				
 				// Set background color of dropped rules to match container
-				var fontColor = $( items[0] ).parent().siblings( 'h4' ).find( 'span.group_name' ).css( 'color' );
+				var fontColor = inline_color( $( items[0] ).parent().siblings( 'h4' ).find( 'span.group_name' ) );
 				var fontOpacity = $( items[0] ).parent().siblings( 'h4' ).find( 'span.group_name' ).css( 'opacity' );
 				
 				// Set font color on each dropped list item
 				$( items ).each( function() { 
-					$( this).find( 'span.rule_name' ).css({ 'color': fontColor, 'opacity': fontOpacity }); 
-					$( this).find( 'i' ).css({ 'color': fontColor, 'opacity': fontOpacity }); 
+					set_color( $( this).find( 'span.rule_name' ), 'color', fontColor ).css({ 'opacity': fontOpacity }); 
+					set_color( $( this).find( 'i' ), 'color', fontColor ).css({ 'opacity': fontOpacity }); 
 				});
 
 				// Rebuild Array
@@ -643,7 +678,7 @@ jQuery( document ).ready( function( $ ) {
 		var ruleName = $( this ).parent().parent().siblings( 'div.rule_title_left' ).children( 'span.rule_name' ).text();
 		
 		// Get icon color from sibling
-		var iconColor = $( this ).parent().siblings( 'span.ruleViewLogs' ).children( 'i' ).css( 'color' );
+		var iconColor = inline_color( $( this ).parent().siblings( 'span.ruleViewLogs' ).children( 'i' ) );
 		var iconOpacity = $( this ).parent().siblings( 'span.ruleViewLogs' ).children( 'i' ).css( 'opacity' );
 		
 		// Fire confirmation alert
@@ -672,7 +707,7 @@ jQuery( document ).ready( function( $ ) {
 				$( text ).insertAfter( new_item.find( 'span.ruleViewLogs' ) );
 				
 				// Adjust new icon color
-				new_item.find( 'i.duplicate_rule' ).css({ 'color': iconColor, 'opacity': iconOpacity });
+				set_color( new_item.find( 'i.duplicate_rule' ), 'color', iconColor ).css({ 'opacity': iconOpacity });
 
 				// Rebuild array
 				rebuildArray();
