@@ -1,3 +1,8 @@
+Version 3.3 (2026-12-14)
+* Saved container names, colors and machine names are escaped before they are written into the page.
+* The updateSettings endpoint refuses requests through the Hubitat cloud.
+* Fixed container titles with an apostrophe being cut off in Edit Container.
+
 Version 3.2 (2025-02-04)
 * Fixed rule counts going to zero when container is hidden.
 * Fixed removeAll error for sure this time.

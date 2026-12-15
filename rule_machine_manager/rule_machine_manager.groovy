@@ -34,8 +34,8 @@ import groovy.json.JsonOutput
 import groovyx.net.http.HttpResponseException
 
 // Define versions
-def version() { "3.2" }
-def js_version() { "3.2" }
+def version() { "3.3" }
+def js_version() { "3.3" }
 def css_version() { "3.2" }
 
 // Define globals (note: do not use def (scope))
@@ -611,6 +611,11 @@ def checkForDeletedRules( userRules ) {
 
 // Endpoint used from javascript for quick saving options
 def updateSettings() {
+    
+    // Hubitat's cloud relay serves every app endpoint with the same access token; this endpoint is only used by the app page on the local network
+    if( request?.requestSource == "cloud" ) {
+        return render( status: 403, contentType: "application/json", data: JsonOutput.toJson( [status: "error", message: "Rule Machine Manager is available on the local network only."] ) )
+    }
     
     // Get user options from ajax request
     userOpts = params.userOpts
