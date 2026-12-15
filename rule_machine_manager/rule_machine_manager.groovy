@@ -34,9 +34,9 @@ import groovy.json.JsonOutput
 import groovyx.net.http.HttpResponseException
 
 // Define versions
-def version() { "3.3" }
-def js_version() { "3.3" }
-def css_version() { "3.2" }
+def version() { "3.4" }
+def js_version() { "3.4" }
+def css_version() { "3.4" }
 
 // Define globals (note: do not use def (scope))
 ruleMap = [:]
@@ -186,13 +186,18 @@ preferences {
                 rgba_string = "rgba(" + rgb[0] + ", " + rgb[1] + ", " + rgb[2] + ", " + container_opacity + ")"
 
                 // Begin this container
-                html += "<div id='${esc( it.slug )}' class='rule_container' style='background-color:${rgba_string};'>"
+                // Default colors follow the hub theme (light or dark); custom colors are kept
+                def default_bg = isDefaultBackground( container_color, container_opacity )
+                def bg_css = default_bg ? "var(--rmm-card, ${rgba_string})" : rgba_string
+
+                html += "<div id='${esc( it.slug )}' class='rule_container' style='background-color:${bg_css};'>"
 
                     // Get values from database
                     title_color = esc( ( it.title_color && it.title_color != '' && it.title_color != 'null' ) ? it.title_color : '#000' )
                     title_opacity = esc( ( it.title_opacity && it.title_opacity != '' && it.title_opacity != 'null' ) ? it.title_opacity : '1' )
                     title_bold = ( it.title_bold && it.title_bold == 'true' ) ? 'true' : 'false'
                 	font_weight = ( it.title_bold && it.title_bold == 'true' ) ? 'bold' : 'normal'
+                    font_css = themeFontColor( title_color, default_bg, rgb, container_opacity )
 
                 	// Set hidden input fields for this container
                     html += "<input type='hidden' class='title_color' value='${title_color}' />"
@@ -207,12 +212,12 @@ preferences {
                 		html += '<div class="mdl-cell mdl-cell--9-col  mdl-cell--5-col-tablet container_title_left">'
                 
                 			// Container title
-                        	html += "<span class='group_name' style='color:${title_color};font-weight:${font_weight};opacity:${title_opacity};'>${esc( it.name )}</span>"
+                        	html += "<span class='group_name' style='color:${font_css};font-weight:${font_weight};opacity:${title_opacity};'>${esc( it.name )}</span>"
                         	html += "<span class='group_name_edit'></span>"
 
                         	// Add rule count (hide if user selected )
                         	hide_counts = userRules.hide_counts == 'true' ? 'display: none;' : ''
-                        	html += "<span class='group_rule_count' style='${hide_counts}color:${title_color};font-weight:${font_weight};opacity:${title_opacity};'></span>"
+                        	html += "<span class='group_rule_count' style='${hide_counts}color:${font_css};font-weight:${font_weight};opacity:${title_opacity};'></span>"
                 
                             // Add container filter (hide if user selected ) 
                             hide_filters = userRules.hide_filters == 'true' ? 'display: none;' : ''
@@ -223,7 +228,7 @@ preferences {
 
                             // Add container options icon
                             html += "<span class='tooltip moreOpts'>"
-                				html += "<i class='material-icons submenu' style='color:${title_color};opacity:${title_opacity};'>settings</i>"
+                				html += "<i class='material-icons submenu' style='color:${font_css};opacity:${title_opacity};'>settings</i>"
                 				html += "<span class='tooltiptext'>Container Options</span>"
                 			html += "</span>"
 
@@ -231,13 +236,13 @@ preferences {
                             toggle_icon = it.visible == true ? 'file_upload' : 'file_download'
                             toggle_text = it.visible == true ? 'Collapse' : 'Expand'
                             html += "<span class='tooltip toggleContainer'>"
-                				html += "<i class='material-icons toggleContainer' style='color:${title_color};opacity:${title_opacity};'>${toggle_icon}</i>"
+                				html += "<i class='material-icons toggleContainer' style='color:${font_css};opacity:${title_opacity};'>${toggle_icon}</i>"
                 				html += "<span class='tooltiptext'>${toggle_text}</span>"
                 			html += "</span>"
 
                             // Add move icon
                             html += "<span class='tooltip drag_container drag_handle'>"
-                				html += "<i class='material-icons drag_container' style='color:${title_color};opacity:${title_opacity};'>open_with</i>"
+                				html += "<i class='material-icons drag_container' style='color:${font_css};opacity:${title_opacity};'>open_with</i>"
                 				html += "<span class='tooltiptext'>Move</span>"
                 			html += "</span>"
 
@@ -284,7 +289,7 @@ preferences {
                                 def paused = getAtts?.paused == true ? ' <span class="paused">(Paused)</span>' : ''
                                 def disabled = getAtts?.disabled == true ? ' <span class="disabled">(Disabled)</span>' : ''
                                 def ruleType = getAtts?.ruleType
-                                def fontStyle = "color:${title_color};opacity:${title_opacity};"
+                                def fontStyle = "color:${font_css};opacity:${title_opacity};"
                                 def machineType = "<span class='ruleType'>[${ruleMapNames[ruleType]}]</span>"
                                 def machineCheckArray = userRules.rule_machines ? userRules.rule_machines.contains( ruleType ) : true
                                 def listItemStyle = machineCheckArray == false ? 'display:none;' : ''
@@ -664,6 +669,24 @@ def createThisAccessToken() {
 }
 
 // Return a camel case string in capitals with spaces
+// True when the container uses the default background (white, fully opaque)
+def isDefaultBackground( color, opacity ) {
+    return ( color?.toUpperCase() in ['#FFFFFF', '#FFF'] ) && ( opacity?.toString() in ['1', '1.0'] )
+}
+
+// Font color for a container. A default font (black) follows the theme text color, except on a
+// custom light background, where it stays black so it remains readable in dark mode too
+def themeFontColor( titleColor, defaultBg, rgb, opacity ) {
+    if( !( titleColor?.toUpperCase() in ['#000', '#000000'] ) ) return titleColor
+    if( defaultBg ) return 'var(--rmm-text, #000)'
+    // Effective background over the dark theme card (#1e1e1e), as the container may be translucent
+    def a = 1.0
+    try { a = Math.max( 0.0d, Math.min( 1.0d, opacity.toString().toDouble() ) ) } catch( e ) {}
+    def lum = [0, 1, 2].collect{ ( rgb[it] as double ) * a + 30 * ( 1 - a ) }
+    def luma = 0.299 * lum[0] + 0.587 * lum[1] + 0.114 * lum[2]
+    return luma >= 128 ? '#000' : 'var(--rmm-text, #000)'
+}
+
 // Escape a saved option value before it goes into the page html
 // Container names, colors and machine names come from the saved options, which the updateSettings endpoint writes
 def esc( s ) {

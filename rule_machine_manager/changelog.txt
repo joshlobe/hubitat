@@ -1,3 +1,7 @@
+Version 3.4 (2026-12-14)
+* Dark mode: the page follows the hub's dark theme (Hubitat 2.5.3 and later). Default container and font colors follow the theme; custom colors are kept, with black text on light custom backgrounds.
+* Light mode is unchanged.
+
 Version 3.3 (2026-12-14)
 * Saved container names, colors and machine names are escaped before they are written into the page.
 * The updateSettings endpoint refuses requests through the Hubitat cloud.
