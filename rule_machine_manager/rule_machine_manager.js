@@ -4,6 +4,11 @@
 
 jQuery( document ).ready( function( $ ) {
 	
+	// Escape text for use inside html or a quoted attribute
+	function esc_html( str ) {
+		return $( '<div>' ).text( str ).html().replace( /"/g, '&quot;' ).replace( /'/g, '&#39;' );
+	}
+	
 	/*********************************************************
 	Initial Page Stuff
 	*********************************************************/
@@ -174,7 +179,7 @@ jQuery( document ).ready( function( $ ) {
 					html += '<input type="hidden" class="container_opacity" value="1" />';
 					html += '<h4 class="mdl-grid container_title_h4">';
 						html += '<div class="mdl-cell mdl-cell--9-col  mdl-cell--5-col-tablet container_title_left">';
-							html += '<span class="group_name">' + result.value + '</span>';
+							html += '<span class="group_name">' + esc_html( result.value ) + '</span>';
 							html += '<span class="group_name_edit"></em></span>';
 							html += '<span class="group_rule_count" style="' + check_counts + '"><em>(0 items)</em></span>';
 							html += '<span class="container_filter" style="' + check_filters + '"><input type="text" placeholder="Filter Container..."></span>';
@@ -220,7 +225,7 @@ jQuery( document ).ready( function( $ ) {
 		$(thisEditContainer).parent().hide();
 		
 		// Get container title, bold
-		var getTitle = $( this ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).html();
+		var getTitle = $( this ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).text();
 		var getTitleBold = $( this ).parents( 'h4' ).siblings( 'input.title_bold' ).val();
 		
 		// Get container color option
@@ -244,7 +249,7 @@ jQuery( document ).ready( function( $ ) {
 					editCont += "<td>Title</td>"
 					editCont += "<td colspan='2'>";
 						editCont += "<div id='overlayTitleError'><i class='material-icons'>info</i> Container Title is Required.</div>";
-						editCont += "<input type='text' id='overlayContainerTitle' value='" + getTitle + "' />";
+						editCont += "<input type='text' id='overlayContainerTitle' value='" + esc_html( getTitle ) + "' />";
 					editCont += "</td>"
 				editCont += "</tr>"
 			}
@@ -326,7 +331,7 @@ jQuery( document ).ready( function( $ ) {
 				$( thisEditContainer ).parents( 'div.rule_container' ).css({ 'background-color': newContainerRgba });
 				
 				// Update page container name, count and icons
-				$( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).html( newContainerTitle ).css({ 'color': newFontColor, 'font-weight': newFontWeight, 'opacity': newFontOpacity });
+				$( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_name' ).text( newContainerTitle ).css({ 'color': newFontColor, 'font-weight': newFontWeight, 'opacity': newFontOpacity });
 				$( thisEditContainer ).parent().parent().siblings( 'div.container_title_left' ).children( 'span.group_rule_count' ).css({ 'color': newFontColor, 'font-weight': newFontWeight, 'opacity': newFontOpacity });
 				
 				// Update page container li elements

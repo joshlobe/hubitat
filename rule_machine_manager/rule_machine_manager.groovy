@@ -140,9 +140,9 @@ preferences {
                     html += "<input type='hidden' id='accessToken' value='${state.accessToken}' />"
                     html += "<input type='hidden' id='appID' value='${app.getId()}' />"
                     html += "<input type='hidden' id='load_default_opts' value='${defaultUserArrayText()}' />"
-                    html += "<input type='hidden' id='welcome_nag' value='${welcome_nag}' />"
-                    html += "<input type='hidden' id='ruleMachines' value='${ruleMachines}' />"
-                    html += "<input type='hidden' id='checkMachines' value='${checkMachines}' />"
+                    html += "<input type='hidden' id='welcome_nag' value='${esc( welcome_nag )}' />"
+                    html += "<input type='hidden' id='ruleMachines' value='${esc( ruleMachines )}' />"
+                    html += "<input type='hidden' id='checkMachines' value='${esc( checkMachines )}' />"
             
                     // Create hubitat hidden form input and variables
                     html += '<input type="hidden" name="userArray.type" value="text">'
@@ -178,19 +178,19 @@ preferences {
                 if( logDebugEnable ) log.debug "Creating Container ${it.name}..."
 
                 // These are applied to the main container, and must be defined first
-                container_color = ( it.container_color && it.container_color != '' && it.container_color != 'null' ) ? it.container_color : '#FFFFFF'
-                container_opacity = ( it.container_opacity && it.container_opacity != '' && it.container_opacity != 'null' ) ? it.container_opacity : '1'
+                container_color = esc( ( it.container_color && it.container_color != '' && it.container_color != 'null' ) ? it.container_color : '#FFFFFF' )
+                container_opacity = esc( ( it.container_opacity && it.container_opacity != '' && it.container_opacity != 'null' ) ? it.container_opacity : '1' )
 
                 // Convert colors to rgb
                 rgb = hubitat.helper.ColorUtils.hexToRGB( container_color )
                 rgba_string = "rgba(" + rgb[0] + ", " + rgb[1] + ", " + rgb[2] + ", " + container_opacity + ")"
 
                 // Begin this container
-                html += "<div id='${it.slug}' class='rule_container' style='background-color:${rgba_string};'>"
+                html += "<div id='${esc( it.slug )}' class='rule_container' style='background-color:${rgba_string};'>"
 
                     // Get values from database
-                    title_color = ( it.title_color && it.title_color != '' && it.title_color != 'null' ) ? it.title_color : '#000'
-                    title_opacity = ( it.title_opacity && it.title_opacity != '' && it.title_opacity != 'null' ) ? it.title_opacity : '1'
+                    title_color = esc( ( it.title_color && it.title_color != '' && it.title_color != 'null' ) ? it.title_color : '#000' )
+                    title_opacity = esc( ( it.title_opacity && it.title_opacity != '' && it.title_opacity != 'null' ) ? it.title_opacity : '1' )
                     title_bold = ( it.title_bold && it.title_bold == 'true' ) ? 'true' : 'false'
                 	font_weight = ( it.title_bold && it.title_bold == 'true' ) ? 'bold' : 'normal'
 
@@ -207,7 +207,7 @@ preferences {
                 		html += '<div class="mdl-cell mdl-cell--9-col  mdl-cell--5-col-tablet container_title_left">'
                 
                 			// Container title
-                        	html += "<span class='group_name' style='color:${title_color};font-weight:${font_weight};opacity:${title_opacity};'>${it.name}</span>"
+                        	html += "<span class='group_name' style='color:${title_color};font-weight:${font_weight};opacity:${title_opacity};'>${esc( it.name )}</span>"
                         	html += "<span class='group_name_edit'></span>"
 
                         	// Add rule count (hide if user selected )
@@ -520,7 +520,7 @@ def checkForDeletedMachines( userRules ) {
         
         // Loop each removed machine type and make human readable message of machine types
         savedString = ''
-        saved.each { savedString += splitCamelCase( it ) + ', ' }
+        saved.each { savedString += esc( splitCamelCase( it ) ) + ', ' }
     	savedString = savedString.substring( 0, savedString.lastIndexOf( "," ) )
         
         // Message
@@ -659,6 +659,12 @@ def createThisAccessToken() {
 }
 
 // Return a camel case string in capitals with spaces
+// Escape a saved option value before it goes into the page html
+// Container names, colors and machine names come from the saved options, which the updateSettings endpoint writes
+def esc( s ) {
+    return s == null ? '' : s.toString().replace( '&', '&amp;' ).replace( '<', '&lt;' ).replace( '>', '&gt;' ).replace( '"', '&quot;' ).replace( "'", '&#39;' )
+}
+
 def splitCamelCase(s) {
     
    return s.replaceAll( String.format("%s|%s|%s", "(?<=[A-Z])(?=[A-Z][a-z])", "(?<=[^A-Z])(?=[A-Z])", "(?<=[A-Za-z])(?=[^A-Za-z])" ), " " ).capitalize();
